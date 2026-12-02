@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import HTTPException, status
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,8 @@ from app.core.security import (
 )
 from app.models import User
 from app.schemas import RefreshTokenRequest, UserCreate, UserLogin
+
+email_adapter = TypeAdapter(EmailStr)
 
 
 def register_user(user: UserCreate, db: Session) -> dict:
@@ -69,6 +72,14 @@ def login_user(user: UserLogin, db: Session) -> dict:
     )
     if db_user is None and "@" in user.identifier:
         db_user = db.query(User).filter(User.username == user.identifier).first()
+        # Preserve exact legacy identifiers before trying the registration form.
+        if db_user is None:
+            try:
+                normalized = email_adapter.validate_python(user.identifier)
+            except ValidationError:
+                normalized = None
+            if normalized is not None and normalized != user.identifier:
+                db_user = db.query(User).filter(User.email == normalized).first()
     verified, replacement_hash = verify_password(
         user.password, db_user.hashed_password if db_user else None
     )

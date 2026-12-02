@@ -20,6 +20,11 @@ from app.utils.response import success_response
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
+    description=(
+        "Manage a private task list with priorities and deadlines. "
+        "Register or sign in, copy the access token from the response, and select "
+        "**Authorize** to try the task endpoints. Each account sees only its own tasks."
+    ),
     exception_handlers={
         StarletteHTTPException: http_exception_handler,
         RequestValidationError: validation_exception_handler,
